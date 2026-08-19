@@ -13,6 +13,7 @@ import app.lawnchair.preferences.not
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.preferenceManager2
+import app.lawnchair.qsb.QsbBackgroundBlur
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
 import app.lawnchair.search.algorithms.engine.provider.web.CustomWebSearchProvider
 import app.lawnchair.ui.preferences.LocalNavController
@@ -20,6 +21,7 @@ import app.lawnchair.ui.preferences.components.HiddenAppsInSearchPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.controls.MainSwitchPreference
+import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.TwoTargetSwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -62,6 +64,15 @@ fun DrawerSearchPreference(
                 description = stringResource(R.string.allapps_match_qsb_style_description),
                 adapter = prefs2.matchHotseatQsbStyle.getAdapter(),
             )
+            if (remember { QsbBackgroundBlur.isSupported(context) }) {
+                SliderPreference(
+                    label = stringResource(id = R.string.qsb_hotseat_background_blur),
+                    adapter = prefs.drawerBlur.getAdapter(),
+                    step = 4,
+                    valueRange = 0..48,
+                    showUnit = "dp",
+                )
+            }
         }
 
         val searchAlgorithm = preferenceManager2().searchAlgorithm.getAdapter().state.value

@@ -28,6 +28,31 @@ Lawnchair is a free, open-source home app for Android. Taking Launcher3—Androi
 
 This branch houses the codebase of Lawnchair 16, which is currently in development and is based on Launcher3 from Android 16. For Lawnchair 9 to 15, see the branches with the `9-` to `15-` prefixes, respectively.
 
+## Fork additions
+
+This fork adds a wallpaper blur behind the search UI, plus a few search bar tweaks. It targets
+devices whose compositor refuses to blur behind the launcher window — notably Samsung One UI, which
+leaves `ro.surface_flinger.supports_background_blur` unset, so AOSP cross-window blur is unavailable
+there.
+
+- **Blurred app drawer background.** The drawer draws a pre-blurred copy of the wallpaper, fading in
+  with the All Apps transition. Where the compositor does support cross-window blur, that path is
+  used instead.
+- **Blurred dock search bar.** Same effect behind the hotseat search pill, matching its corner
+  radius. Visible once the search bar background opacity is lowered.
+- **Blur sliders.** Settings → Search bar → *Dock* / *App drawer*, hidden on devices that can do
+  neither backend.
+- **Drawer search bar.** The hint is shown as soon as the drawer opens instead of only once focused,
+  its fill is dropped over a blurred panel, and voice and Lens icons are always available. Lens now
+  also resolves inside the Google app (`google://lens`) where no standalone Lens app is installed.
+- **Keyboard on first tap.** Tapping the drawer search field asks for the IME through the insets
+  controller, which the launcher's controlled keyboard animation does not cancel.
+
+How the blur is produced: the wallpaper is read once, scaled down, blurred through a `RenderEffect`
+on a `HardwareRenderer`, and cached until the wallpaper changes. Reading the wallpaper needs all
+files access on Android 13+; a live wallpaper exposes no pixels, so the effect stays off there
+unless the device supports cross-window blur.
+
 ## Features
 
 - Material 3 Expressive theming that follows your wallpaper and system colors.

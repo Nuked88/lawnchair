@@ -33,6 +33,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.qsb.LawnQsbLayout
 import app.lawnchair.qsb.LawnQsbUi
 import app.lawnchair.qsb.QsbActions
+import app.lawnchair.qsb.QsbBackgroundBlur
 import app.lawnchair.qsb.buildQsbStyle
 import app.lawnchair.qsb.getHotseatBackgroundColor
 import app.lawnchair.qsb.providers.Google
@@ -69,6 +70,9 @@ fun DockSearchPreference(
     val themeQsbAdapter = prefs2.themedHotseatQsb.getAdapter()
     val qsbCornerAdapter = prefs.hotseatQsbCornerRadius.getAdapter()
     val qsbAlphaAdapter = prefs.hotseatQsbAlpha.getAdapter()
+    val qsbBlurAdapter = prefs.hotseatQsbBlur.getAdapter()
+    val blurContext = LocalContext.current
+    val supportsBlur = remember { QsbBackgroundBlur.isSupported(blurContext) }
     val qsbHotseatStrokeWidth = prefs.hotseatQsbStrokeWidth.getAdapter()
     val strokeColorStyleAdapter = prefs2.strokeColorStyle.getAdapter()
     val hotseatQsbProviderAdapter by prefs2.hotseatQsbProvider.getAdapter()
@@ -130,6 +134,15 @@ fun DockSearchPreference(
                                 valueRange = 0..100,
                                 showUnit = "%",
                             )
+                            if (supportsBlur) {
+                                SliderPreference(
+                                    label = stringResource(id = R.string.qsb_hotseat_background_blur),
+                                    adapter = qsbBlurAdapter,
+                                    step = 4,
+                                    valueRange = 0..48,
+                                    showUnit = "dp",
+                                )
+                            }
                             SliderPreference(
                                 label = stringResource(id = R.string.qsb_hotseat_stroke_width),
                                 adapter = qsbHotseatStrokeWidth,

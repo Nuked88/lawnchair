@@ -6,17 +6,21 @@ import android.content.Intent
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.net.toUri
 import androidx.core.view.children
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.animateToAllApps
 import app.lawnchair.launcher
+import app.lawnchair.launcherNullable
+import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences.observeAsState
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
@@ -33,8 +37,11 @@ import app.lawnchair.util.ProvideLifecycleState
 import app.lawnchair.util.repeatOnAttached
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.DeviceProfile
+import com.android.launcher3.LauncherState
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.logging.StatsLogManager
+import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +55,19 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     private val activity: ActivityContext = ActivityContext.lookupContext<BaseActivity>(context)
     private val composeView = ComposeView(context)
     private lateinit var preferenceManager2: PreferenceManager2
+
+    private val backgroundBlur = QsbBackgroundBlur(composeView)
+
+    /** The whole launcher surface is blurred outside of the workspace, see [QsbBackgroundBlur]. */
+    private val stateListener = object : StateManager.StateListener<LauncherState> {
+        override fun onStateTransitionStart(toState: LauncherState) {
+            if (toState != LauncherState.NORMAL) backgroundBlur.setVisible(false)
+        }
+
+        override fun onStateTransitionComplete(finalState: LauncherState) {
+            backgroundBlur.setVisible(finalState == LauncherState.NORMAL)
+        }
+    }
 
     private lateinit var searchProvider: QsbSearchProvider
 
@@ -142,6 +162,17 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
         )
 
+        val prefs = PreferenceManager.getInstance(context)
+        prefs.hotseatQsbBlur.subscribeValues(this) { updateBackgroundBlur() }
+        prefs.hotseatQsbCornerRadius.subscribeValues(this) { updateBackgroundBlur() }
+
+        // Children only get their window attached after this view does, and the blur drawable
+        // needs the window, so it is created from the compose view's own attach state.
+        composeView.addOnAttachStateChangeListener(object : OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = updateBackgroundBlur()
+            override fun onViewDetachedFromWindow(v: View) = backgroundBlur.clear()
+        })
+
         if (searchProvider == Google) {
             repeatOnAttached {
                 val forceWebsite = preferenceManager2.hotseatQsbForceWebsite.get()
@@ -152,6 +183,24 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
                     .collect()
             }
         }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        context.launcherNullable?.stateManager?.addStateListener(stateListener)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        context.launcherNullable?.stateManager?.removeStateListener(stateListener)
+    }
+
+    private fun updateBackgroundBlur() {
+        val prefs = PreferenceManager.getInstance(context)
+        backgroundBlur.update(
+            radiusPx = Utilities.dpToPx(prefs.hotseatQsbBlur.get().toFloat(), context),
+            cornerRadiusPx = getHotseatQsbCornerRadius(context, prefs.hotseatQsbCornerRadius.get()),
+        )
     }
 
     private fun openOptions() {
@@ -210,6 +259,7 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
     companion object {
         private const val LENS_PACKAGE = "com.google.ar.lens"
         private const val LENS_ACTIVITY = "com.google.vr.apps.ornament.app.lens.LensLauncherActivity"
+        private val LENS_URI = "google://lens".toUri()
 
         fun getVoiceIntent(
             provider: QsbSearchProvider,
@@ -227,9 +277,15 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
         fun getLensIntent(context: Context): Intent? {
             val lensIntent = Intent.makeMainActivity(ComponentName(LENS_PACKAGE, LENS_ACTIVITY))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            if (context.packageManager.resolveActivity(lensIntent, 0) == null) return null
+            if (context.packageManager.resolveActivity(lensIntent, 0) != null) return lensIntent
 
-            return lensIntent
+            // Most phones have no standalone Lens app: it lives inside the Google app, which
+            // registers this URI, and is how the Pixel launcher reaches it.
+            val inGoogleApp = Intent(Intent.ACTION_VIEW, LENS_URI)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            if (context.packageManager.resolveActivity(inGoogleApp, 0) == null) return null
+
+            return inGoogleApp
         }
 
         fun getSearchProvider(

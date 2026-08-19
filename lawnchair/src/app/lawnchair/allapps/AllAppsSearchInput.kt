@@ -14,8 +14,10 @@ import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewTreeObserver
 import android.view.ViewTreeObserver.OnGlobalFocusChangeListener
+import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -37,6 +39,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import app.lawnchair.launcher
 import app.lawnchair.preferences.PreferenceManager
+import app.lawnchair.preferences.observeAsState
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.firstCached
@@ -129,6 +132,23 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input = ViewCompat.requireViewById(this, R.id.input)
 
+        // Shown from the start rather than only once focused, so the bar is not an empty box when
+        // the drawer opens.
+        input.setHint(
+            if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
+                R.string.all_apps_device_search_hint
+            } else {
+                R.string.all_apps_search_bar_hint
+            },
+        )
+
+        // Tapping the field asks the IME through the plain showSoftInput path, which the launcher's
+        // controlled keyboard animation cancels. Going through the insets controller survives it.
+        input.setOnClickListener {
+            input.requestFocus()
+            input.windowInsetsController?.show(WindowInsets.Type.ime())
+        }
+
         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
 
         qsbShell.apply {
@@ -185,8 +205,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     ColorTokens.SearchboxHighlight.resolveColor(context)
                 }
 
+                // Over a blurred panel any fill looks pasted on, so the bar keeps only its text and
+                // icons and lets the blur behind it show through untouched.
+                val blurRadius by prefs.drawerBlur.observeAsState()
                 val backgroundAlpha by animateIntAsState(
-                    if (isFocused || !queryEmpty) 0 else 100,
+                    if (isFocused || !queryEmpty || blurRadius > 0) 0 else 100,
                 )
 
                 // Ignore other theme attributes to preserve existing behavior

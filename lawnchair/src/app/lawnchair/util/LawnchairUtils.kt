@@ -31,6 +31,7 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
@@ -151,8 +152,13 @@ fun supportsRoundedCornersOnWindows(context: Context): Boolean {
 fun overrideAllAppsTextColor(textView: TextView) {
     val context = textView.context
     val luminance = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)).luminance
-    val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
-    if (luminance > 0.5f || opacity <= 0.3f) {
+    val prefs = PreferenceManager.getInstance(context)
+    val opacity = prefs.drawerOpacity.get()
+    if (prefs.drawerBlur.get() > 0) {
+        // Over a blurred wallpaper the theme's alternate colour is grey in light themes, which
+        // disappears against it, so labels are pinned to white instead.
+        textView.setTextColor(Color.WHITE)
+    } else if (luminance > 0.5f || opacity <= 0.3f) {
         textView.setTextColor(Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor))
     }
 }

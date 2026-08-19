@@ -166,6 +166,12 @@ class PreferenceManager @Inject constructor(
     val hotseatQsbCornerRadius = FloatPref("pref_hotseatQsbCornerRadius", 1F, recreate)
     val hotseatQsbAlpha = IntPref("pref_searchHotseatTranparency", 100, recreate)
     val hotseatQsbStrokeWidth = FloatPref("pref_searchStrokeWidth", 0F, recreate)
+
+    // Blur radius in dp behind the dock search bar; 0 disables it.
+    val hotseatQsbBlur = IntPref("pref_hotseatQsbBlur", 0)
+
+    // Same, for the app drawer background and its search bar.
+    val drawerBlur = IntPref("pref_drawerBlur", 0)
     val hotseatBG = BoolPref("pref_hotseatBG", false, recreate)
     val hotseatBGHorizontalInsetLeft = IntPref("pref_hotseatBGHRinsetLeft", 0, recreate)
     val hotseatBGVerticalInsetTop = IntPref("pref_hotseatBGVRinsetTop", 0, recreate)

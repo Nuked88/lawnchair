@@ -266,13 +266,15 @@ fun rememberAllAppsQsbState(
                 contentDescription = searchLabel,
             ),
             endIcons = listOf(
+                // Voice and Lens stay available whatever the leading icon is, the way the Pixel
+                // launcher shows them next to a plain search field.
                 QsbIconState(
                     id = QsbIconId.MIC,
                     resId = if (isGoogleProvider) R.drawable.ic_mic_color else R.drawable.ic_mic_flat,
                     themed = (isGoogleProvider && themed) || !isGoogleProvider,
                     method = if (isGoogleProvider) ThemingMethod.THEME_BY_LAYER_ID else ThemingMethod.TINT,
                     contentDescription = voiceSearchLabel,
-                    visible = shouldShowIcons && showMic && queryEmpty,
+                    visible = showMic && queryEmpty,
                 ),
                 QsbIconState(
                     id = QsbIconId.LENS,
@@ -280,7 +282,7 @@ fun rememberAllAppsQsbState(
                     themed = themed,
                     method = ThemingMethod.THEME_BY_LAYER_ID,
                     contentDescription = lensLabel,
-                    visible = shouldShowIcons && showLens && queryEmpty,
+                    visible = showLens && queryEmpty,
                 ),
                 QsbIconState(
                     id = QsbIconId.CLEAR,

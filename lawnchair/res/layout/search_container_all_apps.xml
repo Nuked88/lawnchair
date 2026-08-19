@@ -44,7 +44,7 @@
             android:id="@+id/hint"
             android:layout_width="fill_parent"
             android:layout_height="fill_parent"
-            android:layout_marginStart="28dp"
+            android:layout_marginStart="40dp"
             android:layout_marginEnd="28dp"
             android:clickable="false"
             android:ellipsize="end"
@@ -52,14 +52,14 @@
             android:letterSpacing="-0.01"
             android:scrollHorizontally="true"
             android:singleLine="true"
-            android:textColor="?android:textColorTertiary"
+            android:textColor="?android:textColorPrimary"
             android:textSize="20sp" />
 
         <app.lawnchair.allapps.FallbackSearchInputView
             android:id="@+id/input"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="28dp"
+            android:layout_marginStart="40dp"
             android:layout_marginEnd="28dp"
             android:background="@android:color/transparent"
             android:ellipsize="end"
@@ -72,7 +72,7 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:textColor="?android:textColorPrimary"
-            android:textColorHint="?android:textColorTertiary"
+            android:textColorHint="?android:textColorPrimary"
             android:textSize="20sp" />
 
     </FrameLayout>
